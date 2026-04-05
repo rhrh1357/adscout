@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ADScout v3.0</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+:root{
+  --bg:#F0EEE8;--surface:#FFF;--surface2:#F7F5F0;--surface3:#EDEAE3;
+  --border:#E2DED6;--border2:#CCC8BF;
+  --text:#18180F;--text2:#5A5950;--text3:#9A9888;
+  --naver:#03C75A;--naver-light:#E8FBF0;--naver-dark:#027A38;
+  --accent:#1A3DFF;--accent-light:#EEF1FF;--accent-border:#BCC8FF;
+  --green:#0A7A45;--green-light:#E8F8EE;--green-border:#8ADCAE;
+  --orange:#C06000;--orange-light:#FFF3E0;--orange-border:#FFCB80;
+  --red:#B80018;--red-light:#FFF0F1;--red-border:#FFB0BB;
+  --r:8px;--r2:12px;
+  font-family:'Noto Sans KR',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);min-height:100vh;}
+.shell{display:flex;flex-direction:column;min-height:100vh;}
+
+/* 상단바 */
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;gap:16px;height:52px;position:sticky;top:0;z-index:100;flex-shrink:0;}
+.brand{font-size:17px;font-weight:700;letter-spacing:-.5px;white-space:nowrap;}
+.brand em{color:var(--accent);font-style:normal;}
+.brand-ver{font-size:10px;font-weight:400;color:var(--text3);margin-left:3px;}
+.sep{width:1px;height:20px;background:var(--border);flex-shrink:0;}
+.url-form{display:flex;gap:6px;flex:1;max-width:520px;}
+.url-inp{flex:1;padding:7px 12px;border:1.5px solid var(--border);border-radius:var(--r);font-size:13px;font-family:'Noto Sans KR',sans-serif;color:var(--text);background:var(--surface2);outline:none;transition:border .15s;min-width:0;}
+.url-inp:focus{border-color:var(--accent);background:var(--surface);}
+.url-inp::placeholder{color:var(--text3);}
+.analyze-btn{padding:7px 16px;background:var(--accent);color:#fff;border:none;border-radius:var(--r);font-size:13px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;white-space:nowrap;transition:background .15s;}
+.analyze-btn:hover{background:#0030E0;}
+.analyze-btn:disabled{background:var(--text3);cursor:not-allowed;}
+.topbar-right{margin-left:auto;display:flex;gap:6px;flex-shrink:0;}
+.icon-btn{padding:6px 12px;background:none;border:1px solid var(--border);border-radius:var(--r);font-size:12px;font-weight:500;color:var(--text2);cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:all .15s;white-space:nowrap;}
+.icon-btn:hover{background:var(--surface2);}
+.icon-btn.active{background:var(--accent-light);color:var(--accent);border-color:var(--accent-border);}
+
+/* 홈 */
+.home{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:calc(100vh - 52px);padding:40px 20px;text-align:center;}
+.home-title{font-size:36px;font-weight:700;letter-spacing:-.5px;margin-bottom:12px;}
+.home-title em{color:var(--accent);font-style:normal;}
+.home-sub{font-size:15px;color:var(--text2);line-height:1.7;margin-bottom:36px;max-width:440px;}
+.home-form{display:flex;gap:8px;width:100%;max-width:520px;margin-bottom:28px;}
+.home-inp{flex:1;padding:13px 16px;border:1.5px solid var(--border);border-radius:var(--r2);font-size:15px;font-family:'Noto Sans KR',sans-serif;color:var(--text);background:var(--surface);outline:none;transition:border .15s;box-shadow:0 1px 4px rgba(0,0,0,.04);}
+.home-inp:focus{border-color:var(--accent);}
+.home-inp::placeholder{color:var(--text3);}
+.home-btn{padding:13px 24px;background:var(--accent);color:#fff;border:none;border-radius:var(--r2);font-size:15px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:background .15s;white-space:nowrap;}
+.home-btn:hover{background:#0030E0;}
+.home-btn:disabled{background:var(--text3);cursor:not-allowed;}
+.media-chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+.chip{padding:6px 14px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid var(--border);background:var(--surface);color:var(--text2);}
+.chip.ready{background:var(--naver-light);color:var(--naver-dark);border-color:var(--green-border);}
+
+/* 로딩 */
+.loading-overlay{display:none;position:fixed;inset:0;background:rgba(240,238,232,.88);z-index:200;flex-direction:column;align-items:center;justify-content:center;gap:14px;}
+.loading-overlay.on{display:flex;}
+.spinner{width:36px;height:36px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .75s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-label{font-size:14px;font-weight:600;color:var(--text2);}
+.loading-step-txt{font-size:12px;color:var(--text3);}
+
+/* 결과 영역 */
+.result-shell{display:none;flex-direction:column;flex:1;}
+.result-shell.on{display:flex;}
+.company-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:13px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+.c-name{font-size:16px;font-weight:700;}
+.c-url{font-size:12px;color:var(--text3);}
+.c-tags{display:flex;gap:5px;flex-wrap:wrap;}
+.ctag{padding:3px 10px;border-radius:99px;font-size:11px;font-weight:600;}
+.ctag-cat{background:var(--accent-light);color:var(--accent);border:1px solid var(--accent-border);}
+.ctag-prod{background:var(--surface2);color:var(--text2);border:1px solid var(--border);}
+.bar-right{margin-left:auto;display:flex;gap:7px;flex-shrink:0;}
+.new-btn{padding:7px 13px;background:none;border:1px solid var(--border);border-radius:var(--r);font-size:12px;font-weight:500;cursor:pointer;color:var(--text2);font-family:'Noto Sans KR',sans-serif;transition:all .15s;}
+.new-btn:hover{background:var(--surface2);}
+.save-btn{padding:7px 13px;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--r);font-size:12px;font-weight:600;cursor:pointer;color:var(--text2);font-family:'Noto Sans KR',sans-serif;transition:all .15s;}
+.save-btn:hover{background:var(--accent);color:#fff;border-color:var(--accent);}
+
+/* 매체 탭바 */
+.media-tabbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;display:flex;gap:0;overflow-x:auto;}
+.m-tab{padding:10px 18px;font-size:13px;font-weight:600;border:none;background:none;cursor:pointer;color:var(--text3);font-family:'Noto Sans KR',sans-serif;border-bottom:2.5px solid transparent;transition:all .15s;white-space:nowrap;display:flex;align-items:center;gap:6px;}
+.m-tab:hover{color:var(--text2);}
+.m-tab.on{color:var(--naver-dark);border-bottom-color:var(--naver);}
+.m-tab.coming{cursor:default;opacity:.4;}
+.tab-dot{width:6px;height:6px;border-radius:50%;background:var(--naver);}
+.coming-badge{font-size:9px;padding:1px 5px;border-radius:99px;background:var(--surface3);color:var(--text3);border:.5px solid var(--border);}
+
+/* 매체 콘텐츠 */
+.media-content{flex:1;overflow:hidden;display:flex;flex-direction:column;}
+.media-pane{display:none;flex:1;overflow-y:auto;}
+.media-pane.on{display:block;}
+.pane-inner{padding:20px 24px;}
+
+/* API 배너 */
+.api-banner{display:flex;align-items:flex-start;gap:8px;padding:10px 14px;border-radius:var(--r);font-size:12px;margin-bottom:16px;line-height:1.6;}
+.api-banner.warn{background:var(--orange-light);color:var(--orange);border:1px solid var(--orange-border);}
+.api-banner.ok{background:var(--green-light);color:var(--green);border:1px solid var(--green-border);}
+.api-dot{width:7px;height:7px;min-width:7px;border-radius:50%;background:currentColor;margin-top:3px;}
+
+/* 요약 카드 */
+.sum-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px;}
+@media(max-width:640px){.sum-grid{grid-template-columns:1fr 1fr;}}
+.sum-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:14px 16px;}
+.sum-lbl{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.07em;text-transform:uppercase;margin-bottom:5px;}
+.sum-val{font-size:24px;font-weight:700;}
+.sum-sub{font-size:11px;color:var(--text3);margin-top:2px;}
+
+/* 키워드 섹션 */
+.kw-sec{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden;margin-bottom:12px;}
+.kw-sec-head{padding:12px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;transition:background .1s;}
+.kw-sec-head:hover{background:var(--surface2);}
+.sec-icon{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;}
+.sec-title{font-size:13px;font-weight:700;}
+.sec-sub{font-size:11px;color:var(--text3);margin-top:1px;}
+.sec-count{margin-left:auto;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;flex-shrink:0;}
+.chev{font-size:11px;color:var(--text3);transition:transform .2s;margin-left:6px;flex-shrink:0;}
+.chev.open{transform:rotate(180deg);}
+.kw-sec-body{display:none;}
+.kw-sec-body.open{display:block;}
+
+/* 상품 그룹 헤더 */
+.prod-grp-head{padding:7px 18px;background:var(--surface2);font-size:11px;font-weight:700;color:var(--text2);letter-spacing:.04em;border-bottom:.5px solid var(--border);}
+
+/* 키워드 테이블 */
+.kw-table{width:100%;border-collapse:collapse;}
+.kw-table th{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;padding:8px 16px;text-align:left;background:var(--surface2);border-bottom:1px solid var(--border);}
+.kw-table td{padding:9px 16px;border-bottom:.5px solid var(--border);font-size:13px;vertical-align:middle;}
+.kw-table tr:last-child td{border-bottom:none;}
+.kw-table tr:hover td{background:var(--surface2);}
+.kw-mono{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:500;}
+.kw-reason{font-size:11px;color:var(--text3);margin-top:2px;}
+.vol-wrap{display:flex;align-items:center;gap:7px;}
+.vol-bar{height:3px;border-radius:99px;background:var(--border);flex:1;min-width:32px;overflow:hidden;}
+.vol-fill{height:100%;border-radius:99px;background:var(--accent);}
+.vol-num{font-size:11px;color:var(--text2);white-space:nowrap;min-width:46px;text-align:right;}
+.comp-pill{padding:2px 7px;border-radius:99px;font-size:10px;font-weight:700;}
+.comp-h{background:var(--red-light);color:var(--red);}
+.comp-m{background:var(--orange-light);color:var(--orange);}
+.comp-l{background:var(--green-light);color:var(--green);}
+.detail-btn{padding:4px 10px;background:var(--surface2);border:1px solid var(--border2);border-radius:6px;font-size:11px;color:var(--text2);cursor:pointer;font-family:'Noto Sans KR',sans-serif;font-weight:500;transition:all .15s;white-space:nowrap;}
+.detail-btn:hover{background:var(--naver-light);color:var(--naver-dark);border-color:var(--green-border);}
+
+/* 제외키워드 */
+.ex-list{padding:12px 16px;display:flex;flex-direction:column;gap:7px;}
+.ex-item{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--red-light);border:.5px solid var(--red-border);border-radius:7px;flex-wrap:wrap;}
+.ex-kw{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:500;color:var(--red);min-width:100px;}
+.ex-reason{font-size:12px;color:var(--text2);flex:1;}
+.ex-detail-btn{padding:3px 8px;background:none;border:1px solid var(--red-border);border-radius:5px;font-size:11px;color:var(--red);cursor:pointer;font-family:'Noto Sans KR',sans-serif;white-space:nowrap;flex-shrink:0;}
+.ex-detail-btn:hover{background:var(--red);color:#fff;}
+
+/* 메모 */
+.memo-pad{padding:12px 16px;}
+.memo-ta{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r);font-size:13px;font-family:'Noto Sans KR',sans-serif;color:var(--text);background:var(--surface2);resize:vertical;min-height:60px;outline:none;transition:border .15s;}
+.memo-ta:focus{border-color:var(--accent);background:var(--surface);}
+
+/* 키워드 상세 슬라이드 */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.28);z-index:300;}
+.overlay.on{display:block;}
+.slide-panel{position:fixed;right:0;top:0;bottom:0;width:460px;max-width:95vw;background:var(--surface);box-shadow:-4px 0 28px rgba(0,0,0,.1);z-index:301;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .25s ease;}
+.slide-panel.on{transform:translateX(0);}
+.dp-head{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-shrink:0;}
+.dp-kw{font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700;flex:1;}
+.dp-naver{padding:6px 12px;background:var(--naver-light);color:var(--naver-dark);border:1px solid var(--green-border);border-radius:var(--r);font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;}
+.dp-close{padding:6px 12px;background:none;border:1px solid var(--border);border-radius:var(--r);font-size:12px;cursor:pointer;color:var(--text2);font-family:'Noto Sans KR',sans-serif;white-space:nowrap;}
+.dp-close:hover{background:var(--surface2);}
+.dp-body{flex:1;overflow-y:auto;padding:16px 20px;}
+.dp-loading{text-align:center;padding:48px 20px;color:var(--text3);font-size:13px;}
+.dp-spinner{width:24px;height:24px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .75s linear infinite;margin:0 auto 12px;}
+.dp-no-api{background:var(--orange-light);border:1px solid var(--orange-border);border-radius:var(--r);padding:12px 14px;font-size:12px;color:var(--orange);line-height:1.7;margin-bottom:14px;}
+
+/* 지표 카드 */
+.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;}
+.metric-card{background:var(--surface2);border-radius:var(--r);padding:12px 14px;}
+.metric-lbl{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px;}
+.metric-val{font-size:20px;font-weight:700;}
+.metric-sub{font-size:10px;color:var(--text3);margin-top:2px;}
+
+/* 분포 차트 */
+.dist-sec{margin-bottom:16px;}
+.dist-title{font-size:11px;font-weight:700;color:var(--text2);letter-spacing:.05em;text-transform:uppercase;margin-bottom:8px;}
+.dist-row{display:flex;align-items:center;gap:8px;margin-bottom:5px;}
+.dist-lbl{font-size:12px;color:var(--text2);min-width:52px;}
+.dist-bar{flex:1;height:6px;border-radius:99px;background:var(--border);overflow:hidden;}
+.dist-fill{height:100%;border-radius:99px;background:var(--accent);}
+.dist-pct{font-size:11px;color:var(--text2);min-width:36px;text-align:right;}
+
+/* DB 패널 */
+.db-panel{display:none;padding:20px 24px;}
+.db-panel.on{display:block;}
+.db-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px;}
+.db-h{font-size:15px;font-weight:700;}
+.cat-pills{display:flex;gap:6px;flex-wrap:wrap;}
+.cpill{padding:5px 12px;border:1px solid var(--border);background:var(--surface);border-radius:99px;font-size:12px;font-weight:600;cursor:pointer;color:var(--text2);transition:all .15s;font-family:'Noto Sans KR',sans-serif;}
+.cpill.on{background:var(--accent);color:#fff;border-color:var(--accent);}
+.db-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:16px 18px;margin-bottom:10px;transition:border .15s;}
+.db-card:hover{border-color:var(--accent-border);}
+.db-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px;}
+.db-name{font-size:14px;font-weight:700;}
+.db-url-txt{font-size:11px;color:var(--text3);margin-top:1px;}
+.db-card-tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;}
+.db-tag{padding:3px 8px;background:var(--surface2);color:var(--text2);border-radius:99px;font-size:11px;border:.5px solid var(--border);}
+.db-stats{display:flex;gap:14px;flex-wrap:wrap;}
+.db-stat{font-size:11px;color:var(--text3);}
+.db-stat b{font-weight:700;color:var(--text);}
+.db-actions{display:flex;gap:6px;align-items:center;flex-shrink:0;}
+.db-cat-tag{padding:3px 8px;background:var(--accent-light);color:var(--accent);border-radius:99px;font-size:11px;font-weight:700;}
+.del-btn{padding:4px 9px;background:none;border:1px solid var(--red-border);border-radius:6px;color:var(--red);font-size:11px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;}
+.del-btn:hover{background:var(--red-light);}
+.empty-db{text-align:center;padding:56px 20px;color:var(--text3);font-size:13px;line-height:1.8;}
+
+/* 설정 */
+.settings-panel{display:none;padding:20px 24px;max-width:560px;}
+.settings-panel.on{display:block;}
+.set-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:20px;margin-bottom:14px;}
+.set-h{font-size:14px;font-weight:700;margin-bottom:6px;}
+.set-desc{font-size:12px;color:var(--text2);line-height:1.7;margin-bottom:14px;}
+.field{margin-bottom:11px;}
+.field-lbl{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.07em;text-transform:uppercase;margin-bottom:4px;}
+.field-inp{width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:var(--r);font-size:13px;font-family:'JetBrains Mono',monospace;color:var(--text);background:var(--surface2);outline:none;transition:border .15s;}
+.field-inp:focus{border-color:var(--accent);background:var(--surface);}
+.save-api-btn{padding:9px 18px;background:var(--accent);color:#fff;border:none;border-radius:var(--r);font-size:13px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;}
+.save-api-btn:hover{background:#0030E0;}
+.guide-list{display:flex;flex-direction:column;gap:9px;}
+.guide-item{display:flex;gap:10px;align-items:flex-start;}
+.g-n{width:20px;height:20px;min-width:20px;border-radius:50%;background:var(--accent-light);color:var(--accent);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px;}
+.g-t{font-size:13px;color:var(--text2);line-height:1.6;}
+.g-a{color:var(--accent);text-decoration:none;font-weight:500;}
+
+/* 토스트 */
+.toast{display:none;position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--text);color:#fff;padding:10px 22px;border-radius:99px;font-size:13px;font-weight:600;z-index:9999;white-space:nowrap;}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- 상단바 (결과 화면에서만 보임) -->
+  <div class="topbar" id="topbar" style="display:none;">
+    <div class="brand">AD<em>Scout</em><span class="brand-ver">v3.0</span></div>
+    <div class="sep"></div>
+    <div class="url-form">
+      <input class="url-inp" id="topUrl" type="url" placeholder="https://example.com" />
+      <button class="analyze-btn" id="topBtn" onclick="startAnalyze('top')">분석</button>
+    </div>
+    <div class="topbar-right">
+      <button class="icon-btn" id="btnDb" onclick="showSection('db')">업체 DB</button>
+      <button class="icon-btn" id="btnSettings" onclick="showSection('settings')">⚙ API 설정</button>
+    </div>
+  </div>
+
+  <div style="flex:1;display:flex;flex-direction:column;" id="mainWrap">
+
+    <!-- 홈 -->
+    <div class="home" id="homeScreen">
+      <div class="home-title">AD<em>Scout</em></div>
+      <div class="home-sub">업체 URL 하나로 전 매체 광고 영업 분석을<br>자동으로 완성해드려요.</div>
+      <div class="home-form">
+        <input class="home-inp" id="homeUrl" type="url" placeholder="https://업체홈페이지.com" />
+        <button class="home-btn" id="homeBtn" onclick="startAnalyze('home')">분석 시작</button>
+      </div>
+      <div class="media-chips">
+        <span class="chip ready">✓ 네이버</span>
+        <span class="chip">쿠팡 (준비중)</span>
+        <span class="chip">카카오 (준비중)</span>
+        <span class="chip">구글 (준비중)</span>
+        <span class="chip">모비온 (준비중)</span>
+        <span class="chip">크리테오 (준비중)</span>
+      </div>
+    </div>
+
+    <!-- 결과 -->
+    <div class="result-shell" id="resultShell">
+      <div class="company-bar">
+        <div>
+          <div class="c-name" id="rName"></div>
+          <div class="c-url" id="rUrl"></div>
+        </div>
+        <div class="c-tags" id="rTags"></div>
+        <div class="bar-right">
+          <button class="new-btn" onclick="goHome()">새 분석</button>
+          <button class="save-btn" onclick="saveToDb()">DB 저장</button>
+        </div>
+      </div>
+
+      <div class="media-tabbar">
+        <button class="m-tab on" onclick="switchMedia('naver',this)"><span class="tab-dot"></span>네이버</button>
+        <button class="m-tab coming">쿠팡 <span class="coming-badge">준비중</span></button>
+        <button class="m-tab coming">카카오 <span class="coming-badge">준비중</span></button>
+        <button class="m-tab coming">구글 <span class="coming-badge">준비중</span></button>
+        <button class="m-tab coming">모비온 <span class="coming-badge">준비중</span></button>
+        <button class="m-tab coming">크리테오 <span class="coming-badge">준비중</span></button>
+      </div>
+
+      <div class="media-content">
+        <div class="media-pane on" id="pane-naver">
+          <div class="pane-inner">
+            <div class="api-banner warn" id="apiBanner">
+              <div class="api-dot"></div>
+              <span>네이버 검색광고 API 미설정 — <strong>API 설정</strong>에서 키를 입력하면 검색량·경쟁도·클릭수 데이터가 자동 연동돼요.</span>
+            </div>
+            <div class="sum-grid">
+              <div class="sum-card"><div class="sum-lbl">SEO 대표 키워드</div><div class="sum-val" id="sumSeo">-</div><div class="sum-sub">메인 상품 기준</div></div>
+              <div class="sum-card"><div class="sum-lbl">수익률 대표 키워드</div><div class="sum-val" id="sumProfit">-</div><div class="sum-sub">광고 효율 기준</div></div>
+              <div class="sum-card"><div class="sum-lbl">전체 키워드</div><div class="sum-val" id="sumAll">-</div><div class="sum-sub">상품군 전체 커버</div></div>
+              <div class="sum-card"><div class="sum-lbl">제외키워드 위험</div><div class="sum-val" id="sumEx" style="color:var(--red);">-</div><div class="sum-sub">노출 차단 필요</div></div>
+            </div>
+            <!-- G1 -->
+            <div class="kw-sec">
+              <div class="kw-sec-head" onclick="toggleSec(this)">
+                <div class="sec-icon" style="background:var(--accent-light);color:var(--accent);">G1</div>
+                <div><div class="sec-title">업체 대표 상품 키워드</div><div class="sec-sub">홈페이지 SEO 분석 기준</div></div>
+                <div class="sec-count" id="g1Cnt" style="background:var(--accent-light);color:var(--accent);"></div>
+                <span class="chev open">▾</span>
+              </div>
+              <div class="kw-sec-body open" id="g1Body"></div>
+            </div>
+            <!-- G2 -->
+            <div class="kw-sec">
+              <div class="kw-sec-head" onclick="toggleSec(this)">
+                <div class="sec-icon" style="background:var(--green-light);color:var(--green);">G2</div>
+                <div><div class="sec-title">광고 수익률 대표 키워드</div><div class="sec-sub">전환 효율이 높을 것으로 예상</div></div>
+                <div class="sec-count" id="g2Cnt" style="background:var(--green-light);color:var(--green);"></div>
+                <span class="chev open">▾</span>
+              </div>
+              <div class="kw-sec-body open" id="g2Body"></div>
+            </div>
+            <!-- G3 -->
+            <div class="kw-sec">
+              <div class="kw-sec-head" onclick="toggleSec(this)">
+                <div class="sec-icon" style="background:var(--surface3);color:var(--text2);">G3</div>
+                <div><div class="sec-title">전체 상품 키워드 리스트</div><div class="sec-sub">취급 상품 전체를 상품별로 그룹화</div></div>
+                <div class="sec-count" id="g3Cnt" style="background:var(--surface3);color:var(--text2);"></div>
+                <span class="chev open">▾</span>
+              </div>
+              <div class="kw-sec-body open" id="g3Body"></div>
+            </div>
+            <!-- 제외키워드 -->
+            <div class="kw-sec">
+              <div class="kw-sec-head" onclick="toggleSec(this)">
+                <div class="sec-icon" style="background:var(--red-light);color:var(--red);">⚠</div>
+                <div><div class="sec-title">제외키워드 위험 진단</div><div class="sec-sub">노출되면 안 되는 키워드</div></div>
+                <div class="sec-count" id="exCnt" style="background:var(--red-light);color:var(--red);"></div>
+                <span class="chev open">▾</span>
+              </div>
+              <div class="kw-sec-body open"><div class="ex-list" id="exList"></div></div>
+            </div>
+            <!-- 메모 -->
+            <div class="kw-sec">
+              <div class="kw-sec-head" onclick="toggleSec(this)">
+                <div class="sec-icon" style="background:var(--surface3);font-size:14px;">📝</div>
+                <div><div class="sec-title">영업 메모</div></div>
+                <span class="chev open" style="margin-left:auto;">▾</span>
+              </div>
+              <div class="kw-sec-body open"><div class="memo-pad"><textarea class="memo-ta" id="memoTa" placeholder="이 업체에 대한 영업 메모를 입력하세요..."></textarea></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DB 패널 -->
+    <div class="db-panel" id="dbPanel">
+      <div class="db-top">
+        <div class="db-h">저장된 업체 <span id="dbCntLbl" style="color:var(--text3);font-weight:400;font-size:13px;"></span></div>
+        <div class="cat-pills" id="catPills"></div>
+      </div>
+      <div id="dbList"></div>
+    </div>
+
+    <!-- 설정 패널 -->
+    <div class="settings-panel" id="settingsPanel">
+      <div class="set-card">
+        <div class="set-h">네이버 검색광고 API 키 설정</div>
+        <div class="set-desc">키워드별 검색량, 경쟁도, 클릭수, CTR 데이터를 자동으로 가져오려면 필요해요. 네이버 광고 계정이 있으면 무료로 즉시 발급받을 수 있어요.</div>
+        <div class="field"><div class="field-lbl">Customer ID</div><input class="field-inp" id="fCid" placeholder="숫자 계정 ID" /></div>
+        <div class="field"><div class="field-lbl">Access License (API Key)</div><input class="field-inp" id="fKey" placeholder="액세스 라이선스" /></div>
+        <div class="field"><div class="field-lbl">Secret Key</div><input class="field-inp" id="fSecret" placeholder="비밀키" /></div>
+        <button class="save-api-btn" onclick="saveApiKeys()">저장하기</button>
+      </div>
+      <div class="set-card">
+        <div class="set-h">API 키 발급 방법</div>
+        <div class="set-desc">아래 순서대로 따라하면 5분 안에 발급돼요.</div>
+        <div class="guide-list">
+          <div class="guide-item"><div class="g-n">1</div><div class="g-t"><a class="g-a" href="https://searchad.naver.com" target="_blank">searchad.naver.com</a> 접속 후 로그인</div></div>
+          <div class="guide-item"><div class="g-n">2</div><div class="g-t">우측 상단 <b>광고시스템</b> 클릭</div></div>
+          <div class="guide-item"><div class="g-n">3</div><div class="g-t">상단 메뉴 <b>도구 → API 사용 관리</b></div></div>
+          <div class="guide-item"><div class="g-n">4</div><div class="g-t"><b>네이버 검색광고 API 서비스 신청</b> 후 저장</div></div>
+          <div class="guide-item"><div class="g-n">5</div><div class="g-t">Customer ID, 액세스 라이선스, 비밀키 3가지를 위에 입력</div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- 로딩 -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-label">분석 중이에요...</div>
+  <div class="loading-step-txt" id="loadingStep">홈페이지 탐색 중</div>
+</div>
+
+<!-- 상세 슬라이드 패널 -->
+<div class="overlay" id="overlay" onclick="closeDetail()"></div>
+<div class="slide-panel" id="slidePanel">
+  <div class="dp-head">
+    <div class="dp-kw" id="dpKw"></div>
+    <a class="dp-naver" id="dpNaverLink" href="#" target="_blank">네이버 검색 →</a>
+    <button class="dp-close" onclick="closeDetail()">✕ 닫기</button>
+  </div>
+  <div class="dp-body" id="dpBody"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── 상태 ──────────────────────────────────────────────────
+let db = [];
+let apiKeys = {};
+let currentResult = null;
+let kwCache = {};
+
+function loadStorage(){
+  try{ db = JSON.parse(localStorage.getItem('adscout_v3_db')||'[]'); }catch(e){ db=[]; }
+  try{ apiKeys = JSON.parse(localStorage.getItem('adscout_v3_keys')||'{}'); }catch(e){ apiKeys={}; }
+}
+
+function saveDb(){ try{ localStorage.setItem('adscout_v3_db',JSON.stringify(db)); }catch(e){} }
+function saveKeys(){ try{ localStorage.setItem('adscout_v3_keys',JSON.stringify(apiKeys)); }catch(e){} }
+
+const sleep = ms=>new Promise(r=>setTimeout(r,ms));
+
+// ── 초기화 ───────────────────────────────────────────────
+window.onload = ()=>{
+  loadStorage();
+  updateApiBanner();
+  document.getElementById('fCid').value = apiKeys.customerId||'';
+  document.getElementById('fKey').value = apiKeys.apiKey||'';
+  document.getElementById('fSecret').value = apiKeys.secretKey||'';
+};
+
+function saveApiKeys(){
+  apiKeys = {
+    customerId: document.getElementById('fCid').value.trim(),
+    apiKey: document.getElementById('fKey').value.trim(),
+    secretKey: document.getElementById('fSecret').value.trim()
+  };
+  saveKeys();
+  updateApiBanner();
+  showToast('API 키 저장됐어요!');
+}
+
+function updateApiBanner(){
+  const b = document.getElementById('apiBanner');
+  if(!b) return;
+  const ok = apiKeys.apiKey && apiKeys.secretKey && apiKeys.customerId;
+  b.className = 'api-banner ' + (ok?'ok':'warn');
+  b.innerHTML = ok
+    ? '<div class="api-dot"></div><span>네이버 검색광고 API 연결됨 — 키워드 상세 데이터 자동 조회 가능해요</span>'
+    : '<div class="api-dot"></div><span>네이버 검색광고 API 미설정 — <strong>API 설정</strong>에서 키를 입력하면 검색량·경쟁도·클릭수 데이터가 자동 연동돼요.</span>';
+}
+
+// ── 화면 전환 ─────────────────────────────────────────────
+function goHome(){
+  document.getElementById('homeScreen').style.display = '';
+  document.getElementById('topbar').style.display = 'none';
+  document.getElementById('resultShell').classList.remove('on');
+  document.getElementById('dbPanel').classList.remove('on');
+  document.getElementById('settingsPanel').classList.remove('on');
+}
+
+function showSection(name){
+  document.getElementById('homeScreen').style.display = 'none';
+  document.getElementById('topbar').style.display = 'flex';
+  document.getElementById('resultShell').classList.remove('on');
+  document.getElementById('dbPanel').classList.remove('on');
+  document.getElementById('settingsPanel').classList.remove('on');
+  document.getElementById('btnDb').classList.remove('active');
+  document.getElementById('btnSettings').classList.remove('active');
+  if(name==='db'){
+    document.getElementById('dbPanel').classList.add('on');
+    document.getElementById('btnDb').classList.add('active');
+    renderDb();
+  } else if(name==='settings'){
+    document.getElementById('settingsPanel').classList.add('on');
+    document.getElementById('btnSettings').classList.add('active');
+  }
+}
+
+function switchMedia(name, el){
+  document.querySelectorAll('.m-tab:not(.coming)').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.media-pane').forEach(p=>p.classList.remove('on'));
+  el.classList.add('on');
+  const pane = document.getElementById('pane-'+name);
+  if(pane) pane.classList.add('on');
+}
+
+function toggleSec(head){
+  const body = head.nextElementSibling;
+  const chev = head.querySelector('.chev');
+  body.classList.toggle('open');
+  if(chev) chev.classList.toggle('open');
+}
+
+// ── 분석 ──────────────────────────────────────────────────
+async function startAnalyze(from){
+  const urlEl = from==='home' ? document.getElementById('homeUrl') : document.getElementById('topUrl');
+  const url = urlEl.value.trim();
+  if(!url){ showToast('URL을 입력해주세요'); return; }
+  if(!url.startsWith('http')){ showToast('http:// 또는 https://로 시작하는 URL을 입력해주세요'); return; }
+
+  // 버튼 비활성화
+  document.getElementById('homeBtn').disabled = true;
+  document.getElementById('topBtn').disabled = true;
+
+  document.getElementById('homeScreen').style.display = 'none';
+  document.getElementById('topbar').style.display = 'flex';
+  document.getElementById('topUrl').value = url;
+  document.getElementById('resultShell').classList.remove('on');
+  document.getElementById('dbPanel').classList.remove('on');
+  document.getElementById('settingsPanel').classList.remove('on');
+
+  const overlay = document.getElementById('loadingOverlay');
+  const stepEl = document.getElementById('loadingStep');
+  overlay.classList.add('on');
+
+  const steps = ['홈페이지 탐색 중...','업종 및 상품 분석 중...','키워드 3그룹 생성 중...','제외키워드 진단 중...'];
+  let si = 0;
+  const timer = setInterval(()=>{ si=(si+1)%steps.length; stepEl.textContent=steps[si]; }, 2200);
+
+  try{
+    const resp = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:4000,
+        tools:[{type:'web_search_20250305',name:'web_search'}],
+        messages:[{role:'user',content:`
+다음 업체 홈페이지를 철저히 분석해줘: ${url}
+
+웹 검색으로 업체 정보와 취급 상품 전체를 빠짐없이 파악한 뒤, 반드시 아래 JSON 형식으로만 응답해. 마크다운 없이 순수 JSON만 출력.
+
+{
+  "company_name": "업체명",
+  "category": "업종 카테고리 (식품기계/포장기계/제조업/의료기기/농업기계/환경기계/건설기계/화학기계/기타 중 하나)",
+  "main_products": ["대표상품1","대표상품2","대표상품3"],
+  "seo_keywords": [
+    {"keyword":"SEO키워드1","reason":"이유"},
+    {"keyword":"SEO키워드2","reason":"이유"},
+    {"keyword":"SEO키워드3","reason":"이유"},
+    {"keyword":"SEO키워드4","reason":"이유"},
+    {"keyword":"SEO키워드5","reason":"이유"}
+  ],
+  "profit_keywords": [
+    {"keyword":"수익률키워드1","reason":"이유"},
+    {"keyword":"수익률키워드2","reason":"이유"},
+    {"keyword":"수익률키워드3","reason":"이유"},
+    {"keyword":"수익률키워드4","reason":"이유"},
+    {"keyword":"수익률키워드5","reason":"이유"}
+  ],
+  "product_groups": [
+    {"product":"상품명1","keywords":["키워드1","키워드2","키워드3","키워드4","키워드5"]},
+    {"product":"상품명2","keywords":["키워드1","키워드2","키워드3","키워드4","키워드5"]}
+  ],
+  "exclude_keywords": [
+    {"keyword":"제외키워드1","reason":"이유"},
+    {"keyword":"제외키워드2","reason":"이유"},
+    {"keyword":"제외키워드3","reason":"이유"},
+    {"keyword":"제외키워드4","reason":"이유"}
+  ]
+}
+
+중요 지침:
+- seo_keywords: 업체 홈페이지 SEO 기준, 메인 상품의 실제 대표 키워드
+- profit_keywords: 검색량 대비 광고 경쟁이 적절하고 전환율이 높을 것으로 예상되는 키워드
+- product_groups: 업체 취급 상품 하나하나를 절대 줄이지 말고 전부 나열. 각 상품별 실제 네이버 검색 키워드 5개 이상
+- exclude_keywords: 해당 업종에서 광고하면 안 되는 키워드
+- 모든 키워드는 실제 네이버에서 검색할 법한 현실적인 한국어 키워드로
+`}]
+      })
+    });
+
+    clearInterval(timer);
+    const data = await resp.json();
+    const texts = (data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+    const match = texts.match(/\{[\s\S]*\}/);
+    if(!match) throw new Error('JSON 파싱 실패');
+    const result = JSON.parse(match[0]);
+
+    // 필수 필드 기본값 보장
+    result.url = url;
+    result.analyzed_at = new Date().toLocaleDateString('ko-KR');
+    result.seo_keywords = result.seo_keywords || [];
+    result.profit_keywords = result.profit_keywords || [];
+    result.product_groups = result.product_groups || [];
+    result.exclude_keywords = result.exclude_keywords || [];
+    result.main_products = result.main_products || [];
+
+    currentResult = result;
+    kwCache = {};
+
+    // 네이버 API 키워드 데이터 조회
+    if(apiKeys.apiKey && apiKeys.secretKey && apiKeys.customerId){
+      stepEl.textContent = '네이버 키워드 데이터 조회 중...';
+      overlay.classList.add('on');
+      const kwSet = new Set([
+        ...result.seo_keywords.map(k=>k.keyword),
+        ...result.profit_keywords.map(k=>k.keyword),
+        ...result.product_groups.flatMap(g=>g.keywords||[])
+      ]);
+      for(const kw of [...kwSet].slice(0,30)){
+        const d = await fetchNaverKwData(kw);
+        if(d) kwCache[kw] = d;
+        await sleep(300);
+      }
+    }
+
+    renderResult(result);
+
+  } catch(e){
+    clearInterval(timer);
+    showToast('분석 중 오류가 발생했어요. URL을 확인해주세요.');
+    console.error(e);
+    goHome();
+  } finally{
+    overlay.classList.remove('on');
+    document.getElementById('homeBtn').disabled = false;
+    document.getElementById('topBtn').disabled = false;
+  }
+}
+
+// ── 결과 렌더링 ───────────────────────────────────────────
+function renderResult(r){
+  document.getElementById('rName').textContent = r.company_name || '업체명 없음';
+  document.getElementById('rUrl').textContent = r.url || '';
+  document.getElementById('rTags').innerHTML =
+    `<span class="ctag ctag-cat">${r.category||'기타'}</span>` +
+    (r.main_products||[]).slice(0,3).map(p=>`<span class="ctag ctag-prod">${p}</span>`).join('');
+
+  const hasData = Object.keys(kwCache).length > 0;
+  const allVols = Object.values(kwCache).map(d=>(d.pc||0)+(d.mobile||0));
+  const maxVol = Math.max(...allVols, 1);
+
+  const totalAll = (r.product_groups||[]).reduce((a,g)=>a+(g.keywords||[]).length, 0);
+  document.getElementById('sumSeo').textContent = (r.seo_keywords||[]).length;
+  document.getElementById('sumProfit').textContent = (r.profit_keywords||[]).length;
+  document.getElementById('sumAll').textContent = totalAll;
+  document.getElementById('sumEx').textContent = (r.exclude_keywords||[]).length;
+
+  document.getElementById('g1Cnt').textContent = `${(r.seo_keywords||[]).length}개`;
+  document.getElementById('g1Body').innerHTML = buildTable(r.seo_keywords||[], hasData, maxVol);
+
+  document.getElementById('g2Cnt').textContent = `${(r.profit_keywords||[]).length}개`;
+  document.getElementById('g2Body').innerHTML = buildTable(r.profit_keywords||[], hasData, maxVol);
+
+  document.getElementById('g3Cnt').textContent = `${totalAll}개`;
+  let g3 = '';
+  (r.product_groups||[]).forEach(g=>{
+    const objs = (g.keywords||[]).map(k=>({keyword:k}));
+    g3 += `<div class="prod-grp-head">${g.product||''}</div>${buildTable(objs, hasData, maxVol)}`;
+  });
+  document.getElementById('g3Body').innerHTML = g3;
+
+  document.getElementById('exCnt').textContent = `${(r.exclude_keywords||[]).length}개`;
+  document.getElementById('exList').innerHTML = (r.exclude_keywords||[]).map(k=>`
+    <div class="ex-item">
+      <span class="ex-kw">${k.keyword||''}</span>
+      <span class="ex-reason">${k.reason||''}</span>
+      <button class="ex-detail-btn" onclick="openDetail('${esc(k.keyword||'')}')">상세 →</button>
+    </div>`).join('');
+
+  document.getElementById('memoTa').value = '';
+  updateApiBanner();
+  document.getElementById('resultShell').classList.add('on');
+}
+
+function buildTable(kwList, hasData, maxVol){
+  if(!kwList || !kwList.length) return '<div style="padding:14px 18px;font-size:12px;color:var(--text3);">키워드 없음</div>';
+  const rows = kwList.map(k=>{
+    const kw = k.keyword || '';
+    const d = kwCache[kw];
+    const vol = d ? (d.pc||0)+(d.mobile||0) : null;
+    const pct = vol && maxVol ? Math.round((vol/maxVol)*100) : 0;
+    const comp = d?.competition;
+    const compHtml = comp && comp!=='-'
+      ? `<span class="comp-pill ${comp==='높음'?'comp-h':comp==='중간'?'comp-m':'comp-l'}">${comp}</span>`
+      : `<span style="font-size:11px;color:var(--text3);">-</span>`;
+    return `<tr>
+      <td><div class="kw-mono">${kw}</div>${k.reason?`<div class="kw-reason">${k.reason}</div>`:''}</td>
+      ${hasData?`<td><div class="vol-wrap"><div class="vol-bar"><div class="vol-fill" style="width:${pct}%"></div></div><span class="vol-num">${vol!==null?vol.toLocaleString():'-'}</span></div></td>`:''}
+      ${hasData?`<td>${compHtml}</td>`:''}
+      ${hasData?`<td><span style="font-size:12px;font-weight:600;color:var(--text2);">${d?.adCount??'-'}개</span></td>`:''}
+      <td><button class="detail-btn" onclick="openDetail('${esc(kw)}')">상세 보기</button></td>
+    </tr>`;
+  }).join('');
+  return `<table class="kw-table"><thead><tr>
+    <th>키워드</th>
+    ${hasData?'<th>월간 검색량</th>':''}
+    ${hasData?'<th>경쟁도</th>':''}
+    ${hasData?'<th>평균 광고 수</th>':''}
+    <th>상세</th>
+  </tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function esc(s){ return (s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+
+// ── 키워드 상세 슬라이드 ──────────────────────────────────
+async function openDetail(kw){
+  document.getElementById('dpKw').textContent = kw;
+  document.getElementById('dpNaverLink').href = `https://search.naver.com/search.naver?query=${encodeURIComponent(kw)}`;
+  document.getElementById('overlay').classList.add('on');
+  document.getElementById('slidePanel').classList.add('on');
+  const body = document.getElementById('dpBody');
+  body.innerHTML = `<div class="dp-loading"><div class="dp-spinner"></div>데이터 불러오는 중...</div>`;
+
+  if(!apiKeys.apiKey || !apiKeys.secretKey || !apiKeys.customerId){
+    body.innerHTML = `
+      <div class="dp-no-api">네이버 검색광고 API가 연결되지 않았어요.<br><b>API 설정</b> 탭에서 키를 입력하면 모든 데이터가 자동으로 채워져요.</div>
+      <div style="background:var(--surface2);border-radius:var(--r);padding:14px;font-size:12px;color:var(--text2);line-height:1.7;">
+        <b>API 연동 시 제공되는 데이터</b><br>
+        • 월간 검색량 (PC / 모바일)<br>
+        • 월평균 클릭수 (PC / 모바일)<br>
+        • 평균 클릭률 (CTR)<br>
+        • 경쟁 정도 (높음/중간/낮음)<br>
+        • 평균 광고 노출 수<br>
+        • 성별 / 연령대 / 월별 / 시간대 분포 (구조 제공)
+      </div>`;
+    return;
+  }
+
+  let d = kwCache[kw];
+  if(!d){
+    d = await fetchNaverKwData(kw);
+    if(d) kwCache[kw] = d;
+  }
+
+  if(!d){
+    body.innerHTML = `<div class="dp-no-api">이 키워드의 데이터를 가져오지 못했어요. 네이버에서 직접 확인해보세요.</div>`;
+    return;
+  }
+
+  const totalVol = (d.pc||0)+(d.mobile||0);
+  const totalClk = (d.pcClk||0)+(d.mobileClk||0);
+  const pcCtr = d.pc>0 ? ((d.pcClk||0)/d.pc*100).toFixed(2) : '0.00';
+  const mobCtr = d.mobile>0 ? ((d.mobileClk||0)/d.mobile*100).toFixed(2) : '0.00';
+
+  body.innerHTML = `
+    <div class="metric-grid">
+      <div class="metric-card"><div class="metric-lbl">월간 검색량 PC</div><div class="metric-val">${(d.pc||0).toLocaleString()}</div><div class="metric-sub">전월 기준</div></div>
+      <div class="metric-card"><div class="metric-lbl">월간 검색량 모바일</div><div class="metric-val">${(d.mobile||0).toLocaleString()}</div><div class="metric-sub">전월 기준</div></div>
+      <div class="metric-card"><div class="metric-lbl">월평균 클릭수 PC</div><div class="metric-val">${(d.pcClk||0).toLocaleString()}</div><div class="metric-sub">광고 클릭 기준</div></div>
+      <div class="metric-card"><div class="metric-lbl">월평균 클릭수 모바일</div><div class="metric-val">${(d.mobileClk||0).toLocaleString()}</div><div class="metric-sub">광고 클릭 기준</div></div>
+      <div class="metric-card"><div class="metric-lbl">PC 클릭률 (CTR)</div><div class="metric-val">${pcCtr}%</div><div class="metric-sub">PC 클릭/검색</div></div>
+      <div class="metric-card"><div class="metric-lbl">모바일 클릭률 (CTR)</div><div class="metric-val">${mobCtr}%</div><div class="metric-sub">모바일 클릭/검색</div></div>
+      <div class="metric-card"><div class="metric-lbl">경쟁 정도</div><div class="metric-val" style="font-size:16px;">${d.competition||'-'}</div><div class="metric-sub">광고주 경쟁 수준</div></div>
+      <div class="metric-card"><div class="metric-lbl">평균 광고 노출 수</div><div class="metric-val">${d.adCount||'-'}</div><div class="metric-sub">PC 통합검색 기준</div></div>
+    </div>
+    <div style="background:var(--surface2);border-radius:var(--r);padding:14px;font-size:12px;color:var(--text2);line-height:1.7;margin-bottom:12px;">
+      <b style="display:block;margin-bottom:6px;color:var(--text);">성별 / 연령대 / 시간대 분포</b>
+      네이버 광고주센터 키워드도구의 타겟 분포 데이터는 공개 API로 제공되지 않아요.<br>
+      아래 버튼으로 네이버 광고주센터에서 직접 확인하실 수 있어요.
+    </div>
+    <a href="https://manage.searchad.naver.com" target="_blank"
+      style="display:block;text-align:center;padding:10px;background:var(--naver-light);color:var(--naver-dark);border:1px solid var(--green-border);border-radius:var(--r);font-size:13px;font-weight:700;text-decoration:none;margin-bottom:12px;">
+      네이버 광고주센터 키워드도구 열기 →
+    </a>
+    <a href="https://search.naver.com/search.naver?query=${encodeURIComponent(kw)}" target="_blank"
+      style="display:block;text-align:center;padding:10px;background:var(--surface2);color:var(--text2);border:1px solid var(--border);border-radius:var(--r);font-size:13px;font-weight:600;text-decoration:none;">
+      네이버에서 "${kw}" 직접 검색 →
+    </a>`;
+}
+
+function closeDetail(){
+  document.getElementById('overlay').classList.remove('on');
+  document.getElementById('slidePanel').classList.remove('on');
+}
+
+// ── 네이버 검색광고 API ───────────────────────────────────
+async function fetchNaverKwData(keyword){
+  try{
+    const ts = Date.now();
+    const uri = '/keywordstool';
+    const msg = `${ts}.GET.${uri}`;
+    const km = await crypto.subtle.importKey('raw',new TextEncoder().encode(apiKeys.secretKey),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+    const sig = await crypto.subtle.sign('HMAC',km,new TextEncoder().encode(msg));
+    const signature = btoa(String.fromCharCode(...new Uint8Array(sig)));
+    const params = new URLSearchParams({hintKeywords:keyword,showDetail:'1'});
+    const r = await fetch(`https://api.naver.com${uri}?${params}`,{
+      headers:{'X-Timestamp':String(ts),'X-API-KEY':apiKeys.apiKey,'X-Customer':String(apiKeys.customerId),'X-Signature':signature}
+    });
+    const json = await r.json();
+    const item = (json.keywordList||[]).find(k=>k.relKeyword===keyword) || (json.keywordList||[])[0];
+    if(!item) return null;
+    return {
+      pc: item.monthlyPcQcCnt||0,
+      mobile: item.monthlyMobileQcCnt||0,
+      pcClk: item.monthlyAvePcClkCnt||0,
+      mobileClk: item.monthlyAveMobileClkCnt||0,
+      competition: item.compIdx||'-',
+      adCount: item.monthlyAvePcAdCnt||0
+    };
+  }catch(e){ return null; }
+}
+
+// ── DB ────────────────────────────────────────────────────
+function saveToDb(){
+  if(!currentResult){ showToast('먼저 분석을 진행해주세요'); return; }
+  currentResult.memo = document.getElementById('memoTa').value;
+  const idx = db.findIndex(d=>d.url===currentResult.url);
+  if(idx>=0) db[idx]=currentResult; else db.unshift(currentResult);
+  saveDb();
+  showToast('DB에 저장됐어요!');
+}
+
+function renderDb(){
+  const safeCats = ['전체', ...new Set((db||[]).map(d=>d.category).filter(Boolean))];
+  const pills = document.getElementById('catPills');
+  const active = (pills.querySelector('.on')||{}).textContent || '전체';
+  pills.innerHTML = safeCats.map(c=>`<button class="cpill${c===active?' on':''}" onclick="filterCat('${c}',this)">${c}</button>`).join('');
+  const filtered = active==='전체' ? (db||[]) : (db||[]).filter(d=>d.category===active);
+  document.getElementById('dbCntLbl').textContent = `(${filtered.length}개)`;
+  const list = document.getElementById('dbList');
+  if(!filtered.length){
+    list.innerHTML = '<div class="empty-db">저장된 업체가 없어요.<br>분석 후 DB 저장 버튼을 눌러보세요.</div>';
+    return;
+  }
+  list.innerHTML = filtered.map(d=>{
+    const totalKws = (d.product_groups||[]).reduce((a,g)=>a+(g.keywords||[]).length,0);
+    const topKws = [...(d.seo_keywords||[]),...(d.profit_keywords||[])].slice(0,5).map(k=>`<span class="db-tag">${k.keyword||''}</span>`).join('');
+    return `<div class="db-card">
+      <div class="db-card-top">
+        <div><div class="db-name">${d.company_name||'업체명 없음'}</div><div class="db-url-txt">${d.url||''}</div></div>
+        <div class="db-actions">
+          <span class="db-cat-tag">${d.category||'-'}</span>
+          <button class="del-btn" onclick="deleteEntry(event,'${esc(d.url||'')}')">삭제</button>
+        </div>
+      </div>
+      <div class="db-card-tags">${topKws}</div>
+      <div class="db-stats">
+        <div class="db-stat">SEO키워드 <b>${(d.seo_keywords||[]).length}개</b></div>
+        <div class="db-stat">수익률키워드 <b>${(d.profit_keywords||[]).length}개</b></div>
+        <div class="db-stat">전체키워드 <b>${totalKws}개</b></div>
+        <div class="db-stat">제외키워드 <b style="color:var(--red);">${(d.exclude_keywords||[]).length}건</b></div>
+        <div class="db-stat">분석일 <b>${d.analyzed_at||'-'}</b></div>
+      </div>
+      ${d.memo?`<div style="margin-top:10px;padding-top:10px;border-top:.5px solid var(--border);font-size:12px;color:var(--text2);">📝 ${d.memo}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function filterCat(cat, el){
+  document.querySelectorAll('.cpill').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  renderDb();
+}
+
+function deleteEntry(e, url){
+  e.stopPropagation();
+  db = (db||[]).filter(d=>d.url!==url);
+  saveDb();
+  renderDb();
+  showToast('삭제됐어요.');
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(()=>t.style.display='none', 2500);
+}
+</script>
+</body>
+</html>
